@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PHM · Event Check-In</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#0A1628;--card:#101F42;--card2:#1B3260;--ink:#FFF4D6;--mut:#A9B4CE;--line:#F3EBD3;--ok:#6FD4A0;--bad:#FF8A80;--navy:#0A1628;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A1628}}
+:root[data-theme="dark"]{--bg:#0A1628}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,sans-serif;min-height:100vh}
+#app{max-width:860px;margin:0 auto;padding:16px 16px 120px}
+.top{background:var(--card2);border-radius:24px;padding:14px 18px;display:flex;align-items:center;gap:14px}
+.logo{width:52px;height:52px;border-radius:14px;background:var(--ink);color:var(--navy);font-weight:700;display:grid;place-items:center;font-size:18px}
+.top h1{margin:0;font-size:24px}.top small{color:var(--mut);font-size:15px}
+.pill{margin-left:auto;background:#3B4C73;color:var(--ink);border:0;border-radius:999px;padding:8px 16px;font:600 15px Figtree,sans-serif;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px}
+.card{background:var(--card);border:1px solid #1E2F5C;border-radius:24px;padding:20px;margin-top:14px}
+.grid .card{margin-top:0}
+.card.hi{background:var(--card2)}
+.card.dash{background:transparent;border:1.5px dashed #2C4580;text-align:center;color:var(--mut);padding:30px}
+.lbl{color:var(--mut);font-size:17px}.big{font-size:44px;font-weight:700;margin:6px 0 10px}
+.sub{color:var(--mut);font-size:15px}
+h2{margin:4px 0 8px;font-size:24px}
+.btn{border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;padding:12px 22px;font:600 17px Figtree,sans-serif;cursor:pointer;margin:6px 10px 0 0}
+.btn.fill{background:var(--ink);color:var(--navy)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#06251A}.btn.no{border-color:var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:default}
+input[type=text]{width:100%;background:var(--bg);border:1.5px solid #2C4580;border-radius:16px;padding:14px 16px;color:var(--ink);font:600 20px Figtree,sans-serif;letter-spacing:1px;margin:10px 0}
+input::placeholder{color:#6B7A9E}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));background:var(--card);border:1.5px solid #2C4580;border-radius:26px;padding:8px;display:flex;gap:4px}
+.nav button{background:transparent;border:0;color:var(--ink);border-radius:18px;padding:8px 14px;font:600 13px Figtree,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav button i{font-style:normal;font-size:20px}.nav button.on{background:var(--card2)}
+.ok-t{color:var(--ok)}.bad-t{color:var(--bad)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #1E2F5C}
+.row:first-of-type{border-top:0}
+.photo{background:#000;border-radius:18px;text-align:center}.photo img{max-width:100%;max-height:50vh;display:block;margin:0 auto}
+.qr{background:#fff;border-radius:16px;padding:14px;display:inline-block}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var S={role:'member',tab:'checkin',running:true,code:'PHM-4821',checked:false,scan:false,showQR:false,photos:[],idx:0,pts:0,msg:'',reason:''};
+var NAV={member:[['checkin','✓','Check in'],['profile','☺','Profile']],exec:[['overview','⌂','Overview'],['review','✔','Review'],['members','☰','Members']]};
+function pend(){return S.photos.filter(function(p){return p.s==='pending'})}
+function qrSvg(t){var n=21,h=0,i,x,y,c='';for(i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;
+function f(a,b){return(a<7&&b<7)||(a>13&&b<7)||(a<7&&b>13)}
+function ring(a,b){var X=a%14>6?a-14:a,Y=b%14>6?b-14:b;return 1}
+for(y=0;y<n;y++)for(x=0;x<n;x++){var on;if(f(x,y)){var lx=x>13?x-14:x,ly=y>13?y-14:y;on=lx===0||lx===6||ly===0||ly===6||(lx>1&&lx<5&&ly>1&&ly<5)}else{h=(h*1103515245+12345)>>>0;on=(h>>16)&1}
+if(on)c+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>'}
+return '<svg viewBox="0 0 21 21" width="220" height="220" fill="#0A1628" role="img" aria-label="QR code for '+t+'">'+c+'</svg>'}
+function top(){return '<div class="top"><div class="logo">ΨHM</div><div><h1>'+(S.role==='exec'?'Exec console':'Event Check-In')+'</h1><small>PHM brotherhood</small></div><button class="pill" data-a="role">'+(S.role==='exec'?'Exec':'Member')+' ⇄</button></div>'}
+function nav(){return '<div class="nav">'+NAV[S.role].map(function(t){return '<button data-a="tab" data-t="'+t[0]+'" class="'+(S.tab===t[0]?'on':'')+'"><i>'+t[1]+'</i>'+t[2]+(t[0]==='review'&&pend().length?' ('+pend().length+')':'')+'</button>'}).join('')+'</div>'}
+function eventCard(exec){
+ if(!S.running)return '<div class="card dash">No event is running right now.'+(exec?' Create one to get its QR code.':' Check back when an event starts.')+'</div>';
+ return '<div class="card hi"><div class="sub">Happening now</div><h2>Drumwave Event</h2><p>Tonight, 9:00 PM to 11:00 PM</p>'+(exec?'<button class="btn fill" data-a="qr">'+(S.showQR?'Hide QR code':'Show QR code')+'</button>'+(S.showQR?'<div style="margin-top:14px"><div class="qr">'+qrSvg(S.code)+'</div><p class="sub">Access code: <b>'+S.code+'</b></p></div>':''):'')+'</div>'}
+function checkin(){
+ var h=eventCard(false);
+ if(!S.running)return h;
+ if(S.checked)return h+'<div class="card"><h2 class="ok-t">You’re checked in ✓</h2><p class="sub">Your attendance for Drumwave Event has been recorded and shows on your profile.</p><p>Add an event photo for review:</p><input type="file" accept="image/*" id="file" hidden><button class="btn fill" data-a="pick">Choose photo</button>'+(S.msg?'<p class="ok-t">'+S.msg+'</p>':'')+'</div>';
+ return h+'<div class="card"><h2>Check in</h2><p class="sub">Scan the event QR code or type the access code.</p><input type="text" id="code" placeholder="Access code" autocomplete="off">'+(S.msg?'<p class="bad-t">'+S.msg+'</p>':'')+'<button class="btn fill" data-a="enter">Check in</button><button class="btn" data-a="scan">Scan QR code</button>'+(S.scan?'<div class="card dash" style="margin-top:14px">Point your camera at the QR code.<br><br><button class="btn" data-a="sim">Simulate scan</button></div>':'')+'<p class="sub" style="margin-top:14px">Demo: the access code is '+S.code+'.</p></div>'}
+function profile(){
+ return '<div class="grid"><div class="card"><div class="lbl">Events attended</div><div class="big">'+(S.checked?1:0)+'</div></div><div class="card"><div class="lbl">Points</div><div class="big">'+S.pts+'</div><div class="sub">pts so far</div></div><div class="card"><div class="lbl">Meeting requirements</div><div class="big">'+(S.checked?'1/1':'0/1')+'</div></div></div><div class="card"><h2>Attendance history</h2>'+(S.checked?'<div class="row"><span>Drumwave Event</span><span class="ok-t">Present</span></div>':'<p class="sub">No events attended yet.</p>')+'</div><div class="card"><h2>My photos</h2>'+(S.photos.length?S.photos.map(function(p){return '<div class="row"><span>Drumwave Event photo</span><span class="'+(p.s==='approved'?'ok-t':p.s==='rejected'?'bad-t':'sub')+'">'+p.s+'</span></div>'}).join(''):'<p class="sub">No photos submitted.</p>')+'</div>'}
+function overview(){
+ var np=pend().length;
+ return '<div class="grid"><div class="card"><div class="lbl">Brothers</div><div class="big">1</div><div class="sub">1 pledge, 0 active, 0 inactive</div></div><div class="card"><div class="lbl">Waiting for review</div><div class="big">'+np+'</div><button class="btn" data-a="tab" data-t="review">Open queue</button></div><div class="card"><div class="lbl">Meeting requirements</div><div class="big">'+(S.checked?'1/1':'0/1')+'</div><button class="btn" data-a="tab" data-t="members">See members</button></div></div>'+eventCard(true)+'<button class="btn fill" data-a="toggle" style="margin-top:18px">'+(S.running?'End event':'Create event')+'</button><button class="btn" data-a="role" style="margin-top:18px">Open member site</button>'}
+function review(){
+ var q=pend();if(!q.length)return '<div class="card dash">Nothing waiting for review.</div>';
+ if(S.idx>=q.length)S.idx=q.length-1;if(S.idx<0)S.idx=0;
+ return '<div class="card"><div class="sub">you · '+(S.idx+1)+' of '+q.length+'</div><h2>Drumwave Event</h2><div class="photo"><img src="'+q[S.idx].src+'" alt="Submitted event photo"></div><p class="sub">Keyboard: A approves, R rejects, arrow keys move between photos.</p><input type="text" id="reason" placeholder="Reason if rejecting (optional)" value="'+S.reason+'" style="font-size:16px;font-weight:400;letter-spacing:0"><div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap"><button class="btn" data-a="prev">←</button><button class="btn ok" data-a="approve">Approve</button><button class="btn no" data-a="reject">Reject</button><button class="btn" data-a="next">→</button></div></div>'}
+function members(){
+ return '<div class="card"><h2>Members</h2><div class="row"><span>You (demo member)</span><span class="sub">pledge · '+(S.checked?'1':'0')+' event · '+S.pts+' pts</span></div></div><p class="sub">Attendance export to Google Sheets will be available to the membership director and chair.</p>'}
+function render(){
+ var b={checkin:checkin,profile:profile,overview:overview,review:review,members:members}[S.tab]();
+ document.getElementById('app').innerHTML=top()+b+nav()}
+function decide(ok){var q=pend();if(!q.length)return;var p=q[S.idx];p.s=ok?'approved':'rejected';if(ok)S.pts++;S.reason='';render()}
+document.addEventListener('click',function(e){
+ var el=e.target.closest('[data-a]');if(!el)return;var a=el.dataset.a;
+ if(a==='role'){S.role=S.role==='exec'?'member':'exec';S.tab=NAV[S.role][0][0];S.msg=''}
+ else if(a==='tab'){S.tab=el.dataset.t;S.msg=''}
+ else if(a==='qr')S.showQR=!S.showQR;
+ else if(a==='toggle'){S.running=!S.running;S.showQR=false}
+ else if(a==='scan')S.scan=!S.scan;
+ else if(a==='sim'){S.checked=true;S.scan=false;S.msg=''}
+ else if(a==='enter'){var v=(document.getElementById('code').value||'').trim().toUpperCase();if(v===S.code){S.checked=true;S.msg=''}else S.msg='That code doesn’t match. Check it and try again.'}
+ else if(a==='pick'){document.getElementById('file').click();return}
+ else if(a==='approve'){decide(true);return}
+ else if(a==='reject'){decide(false);return}
+ else if(a==='prev')S.idx--;
+ else if(a==='next')S.idx++;
+ render()});
+document.addEventListener('change',function(e){
+ if(e.target.id!=='file'||!e.target.files[0])return;
+ var r=new FileReader();r.onload=function(){S.photos.push({src:r.result,s:'pending'});S.msg='Photo sent to the exec review queue.';render()};r.readAsDataURL(e.target.files[0])});
+document.addEventListener('input',function(e){if(e.target.id==='reason')S.reason=e.target.value});
+document.addEventListener('keydown',function(e){
+ if(S.role!=='exec'||S.tab!=='review'||e.target.tagName==='INPUT')return;
+ var k=e.key.toLowerCase();if(k==='a')decide(true);else if(k==='r')decide(false);else if(k==='arrowleft'){S.idx--;render()}else if(k==='arrowright'){S.idx++;render()}});
+render();
+</script>
+</body>
+</html>
